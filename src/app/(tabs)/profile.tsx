@@ -1,109 +1,61 @@
-import { useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useMemo } from 'react';
+import { ScrollView, StyleSheet, Text } from 'react-native';
+import Constants from 'expo-constants';
+import { useRouter } from 'expo-router';
+import { ProfileIdentityCard } from '@/components/ProfileIdentityCard';
+import { ProfileStats } from '@/components/ProfileStats';
 import { Screen } from '@/components/Screen';
+import { SettingsGroup, SettingsRow } from '@/components/SettingsGroup';
 import { colors, fonts, spacing } from '@/constants/theme';
 import { useAuth } from '@/context/auth';
+import { useSavedSongs } from '@/context/savedSongs';
+import { useSongs } from '@/context/songs';
+
+const appVersion = Constants.expoConfig?.version ?? '1.0.0';
 
 export default function ProfileScreen() {
-  const { user, updateProfile } = useAuth();
-  const [name, setName] = useState(user?.name ?? '');
-  const [email, setEmail] = useState(user?.email ?? '');
+  const router = useRouter();
+  const { user, updateProfile, signOut } = useAuth();
+  const { savedIds } = useSavedSongs();
+  const { songs: allSongs } = useSongs();
+
+  const savedSongs = useMemo(
+    () => allSongs.filter((song) => savedIds.has(song.id)),
+    [allSongs, savedIds]
+  );
 
   return (
-    <Screen style={styles.container}>
-      <Text style={styles.title}>Profile</Text>
-      <Text style={styles.subtitle}>Your details, kept on this device.</Text>
-
-      <View style={styles.field}>
-        <Text style={styles.label}>NAME</Text>
-        <TextInput
-          value={name}
-          onChangeText={setName}
-          placeholder="Your name"
-          placeholderTextColor={colors.textMuted}
-          style={styles.input}
-        />
-      </View>
-
-      <View style={styles.field}>
-        <Text style={styles.label}>EMAIL</Text>
-        <TextInput
-          value={email}
-          onChangeText={setEmail}
-          placeholder="you@example.com"
-          placeholderTextColor={colors.textMuted}
-          style={styles.input}
-          keyboardType="email-address"
-          autoCapitalize="none"
-          autoCorrect={false}
-        />
-      </View>
-
-      <Pressable
-        onPress={() => updateProfile({ name, email })}
-        accessibilityRole="button"
-        style={({ pressed }) => [styles.button, pressed && styles.buttonPressed]}
+    <Screen>
+      <ScrollView
+        contentContainerStyle={styles.scroll}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
       >
-        <Text style={styles.buttonLabel}>Save</Text>
-      </Pressable>
+        <Text style={styles.title}>Profile</Text>
+
+        <ProfileIdentityCard user={user} onSave={updateProfile} />
+
+        <ProfileStats songs={savedSongs} onPressSaved={() => router.push('/saved')} />
+
+        <SettingsGroup title="APP">
+          <SettingsRow icon="information-circle-outline" label="About Sinchord" detail={`Version ${appVersion}`} />
+          {user ? <SettingsRow icon="log-out-outline" label="Sign out" onPress={signOut} /> : null}
+        </SettingsGroup>
+      </ScrollView>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
+  scroll: {
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.lg,
+    paddingBottom: spacing.xl,
+    gap: spacing.lg,
   },
   title: {
     fontFamily: fonts.display,
     fontSize: 28,
     color: colors.text,
-    marginBottom: spacing.sm,
-  },
-  subtitle: {
-    fontFamily: fonts.body,
-    fontSize: 14,
-    color: colors.textMuted,
-    marginBottom: spacing.xl,
-  },
-  field: {
-    marginBottom: spacing.lg,
-    gap: spacing.sm,
-  },
-  label: {
-    fontFamily: fonts.body,
-    fontSize: 10,
-    fontWeight: '600',
-    letterSpacing: 0.8,
-    color: colors.textMuted,
-  },
-  input: {
-    fontFamily: fonts.body,
-    fontSize: 15,
-    color: colors.text,
-    paddingHorizontal: spacing.md,
-    paddingVertical: 14,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-  },
-  button: {
-    alignSelf: 'flex-start',
-    backgroundColor: colors.accent,
-    paddingHorizontal: 20,
-    paddingVertical: 13,
-    borderRadius: 24,
-    marginTop: spacing.sm,
-  },
-  buttonPressed: {
-    opacity: 0.85,
-  },
-  buttonLabel: {
-    fontFamily: fonts.body,
-    fontSize: 15,
-    fontWeight: '600',
-    color: colors.background,
   },
 });
